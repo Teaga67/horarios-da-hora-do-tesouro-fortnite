@@ -1,5 +1,15 @@
+# Segredos e configurações locais
 .env
+.env.*
 bot_config.json
+
+# Arquivo local do bot Discord (não subir para o GitHub)
+arquivo_discord/
+
+# Notas locais
+prompt.txt
+
+# Python / logs / ambiente
 __pycache__/
 *.py[cod]
 .venv/

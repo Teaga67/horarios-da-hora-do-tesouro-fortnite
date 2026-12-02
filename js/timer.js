@@ -2,7 +2,7 @@
     'use strict';
 
     var pad = window.BauSchedule.pad2;
-    var getSessoesDaSemana = window.BauSchedule.getSessoesDaSemana;
+    var getEventoFinal = window.BauSchedule.getEventoFinal;
 
     var params = new URLSearchParams(window.location.search);
     var estilo = params.get('estilo');
@@ -55,8 +55,8 @@
 
     function atualizar() {
         var agora = new Date();
-        var semana = getSessoesDaSemana(agora);
-        var sessoes = semana.sessoes;
+        var evento = getEventoFinal(agora);
+        var sessoes = evento.sessoes;
         var proxima = null;
         var ativa = null;
 
@@ -71,17 +71,17 @@
         if (ativa) {
             alvo = ativa.fim;
             estado = 'live';
-            el.label.textContent = 'Hora do Tesouro ativo';
+            el.label.textContent = ativa.rotuloObsAoVivo || 'Hora do Tesouro ativo';
             el.target.innerHTML = 'até <strong>' + ativa.rotuloFim + '</strong>';
         } else if (proxima) {
             alvo = proxima.inicio;
             estado = 'waiting';
-            el.label.textContent = 'Hora do Tesouro em';
+            el.label.textContent = proxima.rotuloObsEspera || 'Hora do Tesouro em';
             el.target.innerHTML = proxima.dataInicio + ' · <strong>' + proxima.rotuloInicio + '</strong>';
         } else {
             estado = 'ended';
-            el.label.textContent = 'Encerrado';
-            el.target.textContent = semana.sabado.ddmm;
+            el.label.textContent = 'Temporada encerrada';
+            el.target.textContent = evento.sabado.ddmm;
             el.days.textContent = el.hours.textContent = el.minutes.textContent = el.seconds.textContent = '00';
             if (el.bar) el.bar.style.width = '0%';
             el.timer.setAttribute('data-state', estado);

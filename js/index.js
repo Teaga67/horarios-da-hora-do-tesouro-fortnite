@@ -7,7 +7,7 @@
         if (!layer) return;
         var img = new Image();
         img.onerror = function () { layer.classList.add('no-image'); };
-        img.src = 'assets/background.jpg';
+        img.src = 'assets/bg_temporada.jpg';
         var prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var isMobile = window.matchMedia('(max-width: 768px)').matches;
         if (prefersReduced || isMobile) return;
@@ -92,8 +92,8 @@
         link.addEventListener('click', closeDrawer);
     });
 
-        var pad = window.BauSchedule.pad2;
-    var getSessoesDaSemana = window.BauSchedule.getSessoesDaSemana;
+    var pad = window.BauSchedule.pad2;
+    var getEventoFinal = window.BauSchedule.getEventoFinal;
     var COUNT_API = 'https://countapi.mileshilliard.com/api/v1';
 
     function countRequest(endpoint) {
@@ -189,9 +189,8 @@
     var squadStatus = document.getElementById('squadStatus');
     var squadTimer = null;
     squadBtn.addEventListener('click', function () {
-        var sab = getSessoesDaSemana(new Date()).sabado;
         var url = window.location.protocol === 'file:' ? 'https://teaga67.github.io/horarios-da-hora-do-tesouro-fortnite/' : window.location.href;
-        var texto = 'Hora do Tesouro do Fortnite em Parintins (' + sab.ddmm + ', 15h–17h e 22h–00h)! Confere os horários: ' + url;
+        var texto = 'Última Hora do Tesouro do Fortnite em Parintins (05/12, 12h20–14h20 com 10× Token Pirata e 20× Trajes Dourados) + Evento Out of Time às 15h00! Confere: ' + url;
         var isCoarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 
         function confirmarCopia() {
@@ -208,7 +207,7 @@
         }
 
         if (isCoarse && navigator.share && window.location.protocol !== 'file:') {
-            navigator.share({ title: 'Baú do Fortnite', text: texto, url: url }).catch(function (err) {
+            navigator.share({ title: 'Última Hora do Tesouro — Fortnite', text: texto, url: url }).catch(function (err) {
                 if (!err || err.name !== 'AbortError') confirmarCopia();
             });
         } else {
@@ -265,7 +264,7 @@
         closeDrawer();
         var ajuda = document.getElementById('como-funciona');
         if (ajuda) ajuda.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        showToast('Veja a seção Como funciona.');
+        showToast('Veja as dicas e prazos abaixo.');
     });
 
     var checkinBtn = document.getElementById('checkinBtn');
@@ -308,19 +307,19 @@
         }).catch(function () {});
     }
 
-    syncCheckinWeek(getSessoesDaSemana(new Date()).sabado);
+    syncCheckinWeek(getEventoFinal(new Date()).sabado);
 
     checkinBtn.addEventListener('click', function () {
         if (checkinBusy) return;
         checkinBusy = true;
-        var sab = getSessoesDaSemana(new Date()).sabado;
+        var sab = getEventoFinal(new Date()).sabado;
         if (checkinSabIso !== sab.iso) syncCheckinWeek(sab);
 
         localChecked = !localChecked;
         checkinTotal = Math.max(0, checkinTotal + (localChecked ? 1 : -1));
         renderCheckin();
         try { localStorage.setItem(getCheckinStorageKey(checkinSabIso), localChecked ? '1' : '0'); } catch (e) {}
-        showToast(localChecked ? 'Presença marcada para sábado (' + checkinSabDdmm + ')!' : 'Check-in desfeito.');
+        showToast(localChecked ? 'Presença marcada para o evento final (' + checkinSabDdmm + ')!' : 'Check-in desfeito.');
 
         var apiKey = getCheckinApiKey(checkinSabIso);
         var isoSnapshot = checkinSabIso;
@@ -434,13 +433,13 @@
         ultimoDiaRef = chave;
 
         if (el.heroDate) {
-            el.heroDate.textContent = (sabado.isHoje ? 'hoje, ' : 'no próximo sábado, ') + sabado.dataExtenso;
+            el.heroDate.textContent = (sabado.isHoje ? 'hoje, ' : 'neste sábado, ') + sabado.dataExtenso;
         }
         if (el.sessionsTitle) {
-            el.sessionsTitle.textContent = 'Sessões do dia ' + sabado.ddmm;
+            el.sessionsTitle.textContent = 'Cronograma de ' + sabado.ddmm;
         }
         if (el.footerEventDate) {
-            el.footerEventDate.textContent = 'Fuso America/Manaus, UTC−4. Evento semanal aos sábados (' + sabado.ddmm + '/' + sabado.year + ').';
+            el.footerEventDate.textContent = 'Fuso America/Manaus (UTC−4) · Edição Final: ' + sabado.ddmm + '/' + sabado.year + '.';
         }
         syncCheckinWeek(sabado);
     }
@@ -464,9 +463,9 @@
 
     function atualizar() {
         var agora = new Date();
-        var semana = getSessoesDaSemana(agora);
-        var sessoes = semana.sessoes;
-        atualizarTextosDaSemana(semana.sabado);
+        var evento = getEventoFinal(agora);
+        var sessoes = evento.sessoes;
+        atualizarTextosDaSemana(evento.sabado);
 
         var proxima = null;
         var ativa = null;
@@ -477,10 +476,10 @@
             if (agora < s.inicio && !proxima) proxima = s;
         }
 
-        for (var j = 0; j < sessoes.length; j++) {
-            var node = document.getElementById(sessoes[j].id);
+        ['session1', 'session2'].forEach(function (id) {
+            var node = document.getElementById(id);
             if (node) node.setAttribute('data-active', 'false');
-        }
+        });
 
         var alvo, estado;
 
@@ -489,17 +488,17 @@
             estado = 'live';
             var ativoNode = document.getElementById(ativa.id);
             if (ativoNode) ativoNode.setAttribute('data-active', 'true');
-            el.label.textContent = 'Sessão em andamento, termina em';
+            el.label.textContent = ativa.rotuloAoVivo || 'Sessão em andamento, termina em';
             el.target.innerHTML = ativa.dataFim + ' às <strong>' + ativa.rotuloFim + '</strong>';
         } else if (proxima) {
             alvo = proxima.inicio;
             estado = 'waiting';
-            el.label.textContent = 'Próxima sessão em';
+            el.label.textContent = proxima.rotuloEspera || 'Próxima sessão em';
             el.target.innerHTML = proxima.dataInicio + ' às <strong>' + proxima.rotuloInicio + '</strong>';
         } else {
             estado = 'ended';
-            el.label.textContent = 'Evento encerrado';
-            el.target.innerHTML = 'Sessões de ' + semana.sabado.ddmm + ' concluídas';
+            el.label.textContent = 'Caçadores de Tesouro encerrada';
+            el.target.innerHTML = 'Ative seu Token Pirata até <strong>15/12 às 20:00</strong>';
             el.days.textContent = el.hours.textContent = el.minutes.textContent = el.seconds.textContent = '00';
             if (el.bar) el.bar.style.width = '0%';
             setState(estado);
@@ -510,6 +509,9 @@
 
         if (estadoAnterior !== null && estadoAnterior !== estado && estado === 'live') {
             if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+            if ('Notification' in window && Notification.permission === 'granted' && notifBtn.getAttribute('aria-pressed') === 'true') {
+                try { new Notification('Hora do Tesouro — Fortnite', { body: ativa.nome + ' começou agora!' }); } catch (e) {}
+            }
         }
         estadoAnterior = estado;
 
